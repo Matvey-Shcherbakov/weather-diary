@@ -11,7 +11,9 @@ class WeatherDiaryApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Weather Diary (Дневник погоды)")
-        self.root.geometry("850 =x500")
+        
+        # ИСПРАВЛЕНО: Корректный формат геометрии окна без лишних знаков "="
+        self.root.geometry("850x500")
         
         self.records = self.load_data()
         self.create_widgets()
@@ -21,9 +23,21 @@ class WeatherDiaryApp:
         if os.path.exists(DATA_FILE):
             try:
                 with open(DATA_FILE, 'r', encoding='utf-8') as f:
-                    return json.load(f)
-            except Exception:
-                messagebox.showerror("Ошибка", "Не удалось загрузить данные из JSON.")
+                    data = json.load(f)
+                    # Проверяем, что в файле действительно список, а не поврежденная структура
+                    if isinstance(data, list):
+                        return data
+                    else:
+                        raise ValueError("Неверная структура данных")
+            except (json.JSONDecodeError, ValueError) as e:
+                # ИСПРАВЛЕНО: Безопасная обработка поврежденного JSON
+                messagebox.showwarning(
+                    "Предупреждение", 
+                    f"Файл данных поврежден ({e}). Будет создан новый пустой дневник."
+                )
+                return []
+            except Exception as e:
+                messagebox.showerror("Ошибка", f"Не удалось загрузить данные: {e}")
                 return []
         return []
 
@@ -134,7 +148,6 @@ class WeatherDiaryApp:
         self.save_data()
         self.refresh_table(self.records)
         
-        # Очистка полей после успешного добавления (кроме даты)
         self.temp_entry.delete(0, tk.END)
         self.desc_entry.delete(0, tk.END)
         messagebox.showinfo("Успех", "Запись успешно добавлена!")
